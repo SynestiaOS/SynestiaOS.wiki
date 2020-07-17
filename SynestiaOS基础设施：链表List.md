@@ -26,7 +26,7 @@ typedef struct ListNode {
 
   - 以 `struct Example` 为例介绍该宏的使用，下图是`struct Example`结构体，右边是该结构体在实际内存中的存储形式。
 
-    ![](/Users/zhaochenyu/近期资料/SynestiaOS文档/imgs/List/example.png)
+    ![](./imgs/List/example.png)
 
   - `offsetOf(Example, flags)` 用于获取 `flags` 在 `Example` 结构体中的偏移地址，目前SynestiaOS运行于ARM32上，所以指针占用的大小为4个字节，所以得到的 `flags` 在 `Example` 中的偏移是12个字节。
 
@@ -34,7 +34,7 @@ typedef struct ListNode {
 
   - `getNode`宏的后半部分减去的正是 `offsetOf(type, member)`，还是以 `struct Example` 为例介绍：
 
-    ![](/Users/zhaochenyu/近期资料/SynestiaOS文档/imgs/List/example2.png)
+    ![](./imgs/List/example2.png)
 
   - 假设我们知道 `flags` 的起始地址，`&flags` 是 `0x0000 FF12`，那么使用 `getNode(&flags, Example, flags)` ，也就是利用 `flags` 的起始地址减去它在 `struct Example` 中的偏移就可以算出来 `flags` 所在的 `struct Example` 实例的起始地址，是 `0x0000 FF00`。
 
