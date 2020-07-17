@@ -59,7 +59,18 @@ KernelStatus kheap_init() {
 ```
 
 - 首先获取 `heap` 堆的起始地址，在内存分配的文档中可以知道页表之后的剩余的物理内存就全部是堆的空间了，起始地址是 `__HEAP_BEGIN`。
-- 之后全局的 `freeListHead` 指向 `__HEAP_BEGIN`，`freeListHead`的类型是 `HeapArea *`，接着就初始化 `size` 字段和 `list` 字段，
+
+- 之后全局的 `freeListHead` 指向 `__HEAP_BEGIN`，`freeListHead`的类型是 `HeapArea *`，接着就初始化 `size` 字段和 `list` 字段。此时内存的布局如下：
+
+  ![](./imgs/Heap/heap1.png)
+
+- 从上图中可以看出来最下面的 `FREE` 区域就全部是空闲的堆空间了，于是接下来就定义一个 `freeArea` 来管理这块内存，它的起始地址从上图中可以看出是 `heap_address` 再往下偏移一个 `HeapArea` 的大小；由于又使用了一个 `freeArea` 来管理这块内存区域，所以size大小就是所有剩余的物理内存大小减去两个 `HeapArea`。此时的内存布局如下：
+
+  ![](./imgs/Heap/heap2.png)
+
+- 管理好这一大块内存之后，就将这块内存连接到 `freeListHead` 链表上。因为这里是一开始的堆的初始化，所以没有使用的堆，就将 `usingListHead` 设置为 `nullptr`。
+
+  
 
 
 
