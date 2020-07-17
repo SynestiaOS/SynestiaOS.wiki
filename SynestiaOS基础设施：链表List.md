@@ -1,5 +1,3 @@
-# SynestiaOS基础设施：链表list
-
 链表是 SynestiaOS 使用最多的数据结构，和传统的链表不同，它作为一个成员存在于某一个类中。链表的定义位于`SynestiaOS/SourceCode/Kernel/include/list.h` 和 `SynestiaOS/SourceCode/Kernel/include/list.c` 。
 
 
