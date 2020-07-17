@@ -68,13 +68,154 @@ KernelStatus kheap_init() {
 
   ![](./imgs/Heap/heap2.png)
 
+  两个 `HeapArea` 的结构关系如下：
+
+  ![](./imgs/Heap/heap3.png)
+
 - 管理好这一大块内存之后，就将这块内存连接到 `freeListHead` 链表上。因为这里是一开始的堆的初始化，所以没有使用的堆，就将 `usingListHead` 设置为 `nullptr`。
 
   
 
+### 堆的分配
+
+类似于Linux内核的`kmalloc`函数功能，堆分配的函数如下：
+
+```c
+void *kheap_alloc(uint32_t size) {
+  uint32_t allocSize = size + sizeof(HeapArea);
+
+  if (freeListHead == nullptr) {
+    printf("[KHeap]: failed to get freeListHead.\n");
+    return nullptr;
+  }
+
+  HeapArea *currentFreeArea = freeListHead;
+  while (currentFreeArea != nullptr) {
+    // if the size of the free block can contain the request size and a rest HeapArea, then just use it, and split a new
+    // block
+    if (currentFreeArea->size >= allocSize) {
+      // 1. split a rest free HeapArea
+      uint32_t newFreeHeapAreaAddress = (uint32_t)(void *)currentFreeArea + sizeof(HeapArea) + size;
+      uint32_t restSize = currentFreeArea->size - allocSize;
+
+      HeapArea *newFreeArea = (HeapArea *)newFreeHeapAreaAddress;
+      newFreeArea->size = restSize;
+
+      // 2.link new free heap area to free list
+      newFreeArea->list.prev = currentFreeArea->list.prev;
+      newFreeArea->list.next = currentFreeArea->list.next;
+      currentFreeArea->list.prev->next = &newFreeArea->list;
+      if (currentFreeArea->list.next != nullptr) {
+        currentFreeArea->list.next->prev = &newFreeArea->list;
+      }
+
+      // 3. link this to using list
+      currentFreeArea->list.prev = nullptr;
+      currentFreeArea->list.next = nullptr;
+      currentFreeArea->size = size;
+      HeapArea *usingArea = usingListHead;
+      if (usingArea == nullptr) {
+        usingListHead = currentFreeArea;
+      } else {
+        while (usingArea->list.next != nullptr) {
+          usingArea = getNode(usingArea->list.next, HeapArea, list);
+        }
+        usingArea->list.next = &currentFreeArea->list;
+        currentFreeArea->list.prev = &usingArea->list;
+      }
+
+      // 4. return the ptr of the using block
+      void *ptr = (void *)currentFreeArea + sizeof(HeapArea);
+      if (heapFreeFunc == nullptr) {
+        default_heap_alloc_func(ptr, size);
+        return ptr;
+      }
+      heapAllocFunc(ptr, size);
+      return ptr;
+    }
+    currentFreeArea = getNode(currentFreeArea->list.next, HeapArea, list);
+    // no free block found ,it's means we must do some memory defragmentation
+    // todo: defragmentation
+  }
+  return nullptr;
+}
+```
+
+- 接收的参数是要分配的堆空间的内存大小size
+- 实际上要分配给堆的内存空间是 `size` 加上一个 `HeapArea` 结构的大小，因为每一块heap内存都需要一个 `HeapArea` 结构来管理
+- 接下来在 `freeListHead` 链表中寻找空闲的堆空间，如果剩余的堆空间大小比要分配的堆空间 `size` 加上一个`HeapArea` 结构要大，就直接分配一块空间。
+- 接下来把剩余的空闲堆空间放入到空闲堆链表中，并把分配走的堆空间放入到 `usingListHead` 链表中。
+- 目前还没有实现内存碎片整理。
 
 
 
+### 堆的回收
+
+堆空间的 `free` 函数：
+
+```c
+KernelStatus kheap_free(void *ptr) {
+  // 1. get HeapArea address
+  uint32_t address = (uint32_t)(ptr - sizeof(HeapArea));
+  HeapArea *currentArea = (HeapArea *)address;
+
+  // 2. unlink from using list
+  if (currentArea->list.prev != nullptr) {
+    currentArea->list.prev->next = currentArea->list.next;
+  }
+
+  if (currentArea->list.next != nullptr && currentArea->list.prev != nullptr) {
+    currentArea->list.next->prev = currentArea->list.prev;
+  }
+
+  // 3. link this to free list
+  HeapArea *freeArea = freeListHead;
+  while (freeArea->list.next != nullptr) {
+    freeArea = getNode(freeArea->list.next, HeapArea, list);
+  }
+  currentArea->list.prev = &freeArea->list;
+  currentArea->list.next = freeArea->list.next;
+  freeArea->list.next = &currentArea->list;
+
+  // do some merge stuff, between two adjacent free heap area
+  HeapArea *firstFreeArea = freeListHead;
+  while (firstFreeArea->list.next != nullptr) {
+    firstFreeArea = getNode(firstFreeArea->list.next, HeapArea, list);
+    HeapArea *secondFreeArea = firstFreeArea;
+    while (secondFreeArea->list.next != nullptr) {
+      secondFreeArea = getNode(secondFreeArea->list.next, HeapArea, list);
+
+      // check is adjacent free heap area
+      if (firstFreeArea + sizeof(HeapArea) + firstFreeArea->size == secondFreeArea) {
+
+        // resize the first heap area
+        firstFreeArea->size = firstFreeArea->size + sizeof(HeapArea) + secondFreeArea->size;
+        firstFreeArea->list.next = secondFreeArea->list.next;
+        secondFreeArea->list.next->prev->next = &firstFreeArea->list;
+
+        // delink the second heap area
+        secondFreeArea->list.prev = nullptr;
+        secondFreeArea->list.next = nullptr;
+        secondFreeArea->size = 0;
+      }
+    }
+  }
+
+  if (heapFreeFunc == nullptr) {
+    default_heap_free_func(ptr);
+    ptr = nullptr;
+    return OK;
+  }
+
+  heapFreeFunc(ptr);
+  ptr = nullptr;
+  return OK;
+}
+
+```
+
+- 传送的参数是要分配的堆空间的起始地址。
+- 先将这段堆空间从 `usingListHead` 上删除掉，
 
 
 
