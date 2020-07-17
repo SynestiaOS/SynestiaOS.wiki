@@ -1,5 +1,3 @@
-# SynestiaOS基础设施：队列KQueue
-
 SynestiaOS 中的队列结构是在 `List` 链表结构基础上开发的，关于List的介绍可以跳转[这里]()。队列的定义位于`SynestiaOS/SourceCode/Kernel/include/kqueue.h` 和 `SynestiaOS/SourceCode/Kernel/include/kqueue.c` 。
 
 
@@ -41,7 +39,7 @@ typedef ListNode KQueue;
 
    入队的过程如下图：
 
-   ![](/Users/zhaochenyu/近期资料/SynestiaOS文档/imgs/KQueue/enqueue.png)
+   ![](./imgs/KQueue/enqueue.png)
 
 
 
@@ -63,7 +61,7 @@ typedef ListNode KQueue;
 
    出队的过程如下图：
 
-   ![](/Users/zhaochenyu/近期资料/SynestiaOS文档/imgs/KQueue/dequeue.png)
+   ![](./imgs/KQueue/dequeue.png)
 
 
 
@@ -74,20 +72,6 @@ typedef ListNode KQueue;
    ```
 
    由于队列使用 `List` 实现，所以返回队列长度也就是返回链表的长度了。
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 
 
