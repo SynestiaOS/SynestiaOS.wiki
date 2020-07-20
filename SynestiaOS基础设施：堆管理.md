@@ -233,11 +233,58 @@ KernelStatus kheap_free(void *ptr) {
 
 
 
+### 堆的重分配
+
+方法为 `kheap_realloc` ：
+
+```c
+void *kheap_realloc(void *ptr, uint32_t size) {
+  // 1. alloc new heap area
+  void *newHeapArea = kheap_alloc(size);
+
+  // 2. copy the data from old heap area to new heap area
+  HeapArea *oldHeapArea = ptr - sizeof(HeapArea);
+  uint32_t dataSize = oldHeapArea->size;
+  memcpy(newHeapArea, ptr, dataSize);
+
+  // 3. free old heap area
+  kheap_free(ptr);
+  return newHeapArea + sizeof(HeapArea);
+}
+```
+
+应用场景是堆不够用的时候，需要重新分配堆，把之前堆内存中的内容先 `memcpy` 到新的`HeapArea`中，然后释放掉旧的`HeapArea`，最后返回新的堆的起始地址。
 
 
 
+### 堆的Count分配
+
+方法为 `kheap_calloc` ：
+
+```c
+void *kheap_calloc(uint32_t num, uint32_t size) { return kheap_alloc(num * size); }
+```
+
+这个方法是要分配 `num * size` 大小的堆空间。即调用 `kheap_alloc` 函数即可。
 
 
+
+### 堆按alignment对齐分配：
+
+例如在分配栈的时候就需要8字节对齐，方法为`kheap_alloc_aligned`：
+
+```c
+void *kheap_alloc_aligned(uint32_t size, uint32_t alignment) {
+  uint32_t offset = alignment - 1 + sizeof(void *);
+  void *p1 = kheap_alloc(size + offset);
+  if (p1 == nullptr) {
+    return nullptr;
+  }
+  void **p2 = (void **)(((uint32_t)p1 + offset) & ~(alignment - 1));
+  p2[-1] = p1;
+  return p2;
+}
+```
 
 
 
