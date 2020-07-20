@@ -141,11 +141,17 @@ void *kheap_alloc(uint32_t size) {
 }
 ```
 
-- 接收的参数是要分配的堆空间的内存大小size
-- 实际上要分配给堆的内存空间是 `size` 加上一个 `HeapArea` 结构的大小，因为每一块heap内存都需要一个 `HeapArea` 结构来管理
+- 接收的参数是要分配的堆空间的内存大小size。
+- 实际上要分配给堆的内存空间是 `size` 加上一个 `HeapArea` 结构的大小，因为每一块heap内存都需要一个 `HeapArea` 结构来管理。
 - 接下来在 `freeListHead` 链表中寻找空闲的堆空间，如果剩余的堆空间大小比要分配的堆空间 `size` 加上一个`HeapArea` 结构要大，就直接分配一块空间。
 - 接下来把剩余的空闲堆空间放入到空闲堆链表中，并把分配走的堆空间放入到 `usingListHead` 链表中。
 - 目前还没有实现内存碎片整理。
+
+详细的过程如下：
+
+![](./imgs/Heap/heapalloc1.png)
+
+![](./imgs/Heap/heapalloc2.png)
 
 
 
@@ -215,9 +221,15 @@ KernelStatus kheap_free(void *ptr) {
 ```
 
 - 传送的参数是要分配的堆空间的起始地址。
-- 先将这段堆空间从 `usingListHead` 上删除掉，
+- 先将这段堆空间从 `usingListHead` 上删除掉。
+- 将这段堆空间连接到 `freeListHead` 上。
+- 之后进行连续内存空间合并。
 
+详细过程如下：
 
+![](./imgs/Heap/heapfree1.png)
+
+![](./imgs/Heap/heapfree2.png)
 
 
 
