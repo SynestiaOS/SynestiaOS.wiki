@@ -1,5 +1,3 @@
-# SynestiaOS基础设施：基本数据类型和宏定义
-
 本篇文档介绍 SynestiaOS 中定义的基本数据类型和一些宏定义。这些数据类型和宏定义位于`SynestiaOS/SourceCode/Kernel/include/type.h` 、 `SynestiaOS/SourceCode/Libraries/LibC/include/stdint.h` 和 `SynestiaOS/SourceCode/Libraries/LibC/include/stdlib.h` 中。
 
 
