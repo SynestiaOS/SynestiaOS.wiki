@@ -124,6 +124,7 @@ typedef enum PhysicalPageType {
 typedef enum PhysicalPageUsage {
   USAGE_UNKNOWD = 0,
   USAGE_KERNEL,
+  USAGE_KERNEL_HEAP,
   USAGE_USER,
   USAGE_PERIPHERAL,
   USAGE_FRAMEBUFFER,
@@ -132,7 +133,7 @@ typedef enum PhysicalPageUsage {
 ```
 
 - 物理页面的类型主要分为两种，即正常的4KB页面和2MB的大页。
-- 第二个 `PhysicalPageUsage` 代表页面是如何被使用的，目前页面可能被使用的场景是内核态、用户态、外设、framebuffer 和页表。
+- 第二个 `PhysicalPageUsage` 代表页面是如何被使用的，目前页面可能被使用的场景是内核态、用户态、外设、framebuffer 、堆和页表。
 
 ## 内存初始化
 
@@ -309,8 +310,6 @@ void vmm_enable() {
 首先在页面的管理上，使用了如下两个全局变量：
 
 ```c
-
-
 PhysicalPage physicalPages[PHYSICAL_PAGE_NUMBERS];
 uint32_t physicalPagesUsedBitMap[PHYSICAL_PAGE_NUMBERS / BITS_IN_UINT32];
 ```
@@ -325,7 +324,7 @@ uint32_t physicalPagesUsedBitMap[PHYSICAL_PAGE_NUMBERS / BITS_IN_UINT32];
 分配页面的函数如下：
 
 ```c
-uint64_t vmm_alloc_page(PhysicalPageUsage usage) {
+uint64_t page_alloc(PhysicalPageUsage usage) {
   for (uint32_t i = 0; i < PHYSICAL_PAGE_NUMBERS / BITS_IN_UINT32; i++) {
     if (physicalPagesUsedBitMap[i] != MAX_UINT_32) {
       for (uint8_t j = 0; j < BITS_IN_UINT32; j++) {
@@ -343,8 +342,28 @@ uint64_t vmm_alloc_page(PhysicalPageUsage usage) {
 ```
 
 - 物理页面一共有 `PHYSICAL_PAGE_NUMBERS` 也就是 `1 << 20 = 1048576` 个页面。
+
 - `MAX_UINT_32` 的值是 `0xFFFFFFFF`。
+
 - 如果分配成功，就会返回当前这个物理页面的位置信息。
+
+- 注意，关于位图索引的计算封装到两个函数中了：
+
+  ```c
+  void page_mark_as_free(uint64_t pageIndex) {
+    uint32_t index = pageIndex / BITS_IN_UINT32;
+    uint8_t bitIndex = pageIndex % BITS_IN_UINT32;
+  
+    physicalPagesUsedBitMap[index] ^= (uint32_t)0x1 << bitIndex;
+  }
+  
+  void page_mark_as_used(uint64_t pageIndex) {
+    uint32_t index = pageIndex / BITS_IN_UINT32;
+    uint8_t bitIndex = pageIndex % BITS_IN_UINT32;
+  
+    physicalPagesUsedBitMap[index] |= (uint32_t)0x1 << bitIndex;
+  }
+  ```
 
 
 
@@ -355,14 +374,12 @@ uint64_t vmm_alloc_page(PhysicalPageUsage usage) {
 ```c
 SynestiaOS/SourceCode/Kernel/Arch/arm/vmm/src/page.c
 
-uint64_t vmm_free_page(uint64_t pageIndex) {
+uint64_t page_free(uint64_t pageIndex) {
   if (physicalPages[pageIndex].ref_count > 0) {
     physicalPages[pageIndex].ref_count -= 1;
 
-    uint32_t index = pageIndex / BITS_IN_UINT32;
-    uint8_t bitIndex = pageIndex % BITS_IN_UINT32;
+    page_mark_as_free(pageIndex);
 
-    physicalPagesUsedBitMap[index] ^= (uint32_t)0x1 << bitIndex;
     return pageIndex;
   }
 }
@@ -376,24 +393,21 @@ uint64_t vmm_free_page(uint64_t pageIndex) {
 SynestiaOS/SourceCode/Kernel/Arch/arm/vmm/src/page.c
 
 // alloc big page
-uint64_t vmm_alloc_huge_page_at(PhysicalPageUsage usage, uint64_t page, uint64_t size) {
+uint64_t page_alloc_huge_at(PhysicalPageUsage usage, uint64_t page, uint64_t size) {
   for (uint32_t pageOffset = 0; pageOffset < size / (4 * KB); pageOffset++) {
     physicalPages[page + pageOffset].ref_count += 1;
     physicalPages[page + pageOffset].type = PAGE_2M;
     physicalPages[page + pageOffset].usage = usage;
 
-    uint32_t index = (page + pageOffset) / BITS_IN_UINT32;
-    uint8_t bitIndex = (page + pageOffset) % BITS_IN_UINT32;
-
-    physicalPagesUsedBitMap[index] |= (uint32_t)0x1 << bitIndex;
+    page_mark_as_used(page + pageOffset);
   }
   return page;
 }
 
 // free big page
-uint64_t vmm_free_huge_page(uint64_t page, uint64_t size) {
+uint64_t page_free_huge(uint64_t page, uint64_t size) {
   for (uint32_t pageOffset = 0; pageOffset < size / (4 * KB); pageOffset++) {
-    vmm_free_page(page + pageOffset);
+    page_free(page + pageOffset);
   }
   return page;
 }

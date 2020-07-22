@@ -40,6 +40,10 @@ KernelStatus kheap_init() {
   kheap_set_free_callback(default_heap_free_func);
 
   uint32_t heap_address = (uint32_t)&__HEAP_BEGIN;
+  LogInfo("[KHeap] heap at: %d. \n",heap_address);
+
+  page_alloc_huge_at(USAGE_KERNEL_HEAP,heap_address>>VA_OFFSET,128*MB-heap_address);
+
   freeListHead = (HeapArea *)heap_address;
   freeListHead->size = 0;
   freeListHead->list.prev = nullptr;
@@ -57,6 +61,8 @@ KernelStatus kheap_init() {
 ```
 
 - 首先获取 `heap` 堆的起始地址，在内存分配的文档中可以知道页表之后的剩余的物理内存就全部是堆的空间了，起始地址是 `__HEAP_BEGIN`。
+
+- 
 
 - 之后全局的 `freeListHead` 指向 `__HEAP_BEGIN`，`freeListHead`的类型是 `HeapArea *`，接着就初始化 `size` 字段和 `list` 字段。此时内存的布局如下：
 
