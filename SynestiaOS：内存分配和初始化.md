@@ -310,12 +310,12 @@ void vmm_enable() {
 首先在页面的管理上，使用了如下两个全局变量：
 
 ```c
-PhysicalPage physicalPages[PHYSICAL_PAGE_NUMBERS];
-uint32_t physicalPagesUsedBitMap[PHYSICAL_PAGE_NUMBERS / BITS_IN_UINT32];
+PhysicalPage physicalPages[PHYSICAL_PAGE_NUMBERS] = {'\0'};
+uint32_t physicalPagesUsedBitMap[PHYSICAL_PAGE_NUMBERS / BITS_IN_UINT32]  = {'\0'};
 ```
 
-- 第一个定义了 `physicalPages` 全局数组，用来存放所有的物理页面。
-- 第二个存放使用了的物理页面，为了节省空间，使用位图来存放。`BITS_IN_UINT32` 的大小是32。
+- 第一个定义了 `physicalPages` 全局数组，用来存放所有的物理页面，并进行初始化。
+- 第二个存放使用了的物理页面，为了节省空间，使用32位位图来存放。`BITS_IN_UINT32` 的大小是32。
 
 
 

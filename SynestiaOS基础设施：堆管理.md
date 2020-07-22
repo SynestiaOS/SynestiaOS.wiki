@@ -39,17 +39,22 @@ KernelStatus kheap_init() {
   kheap_set_alloc_callback(default_heap_alloc_func);
   kheap_set_free_callback(default_heap_free_func);
 
-  uint32_t heap_address = (uint32_t)&__HEAP_BEGIN;
-  LogInfo("[KHeap] heap at: %d. \n",heap_address);
+  uint32_t heapAddress = (uint32_t)&__HEAP_BEGIN;
+  LogInfo("[KHeap] end bss at: %d. \n", heapAddress);
 
-  page_alloc_huge_at(USAGE_KERNEL_HEAP,heap_address>>VA_OFFSET,128*MB-heap_address);
+  uint32_t heapPhysicalPage =
+      (uint32_t)page_alloc_huge_at(USAGE_KERNEL_HEAP, (heapAddress | 4 * KB) >> VA_OFFSET, 128 * MB - heapAddress);
+  LogInfo("[KHeap] alloc heap page: %d. \n", (uint32_t)heapPhysicalPage);
 
-  freeListHead = (HeapArea *)heap_address;
+  heapAddress = KERNEL_PHYSICAL_START + heapPhysicalPage * PAGE_SIZE;
+  LogInfo("[KHeap] kheap at: %d. \n", heapAddress);
+
+  freeListHead = (HeapArea *)heapAddress;
   freeListHead->size = 0;
   freeListHead->list.prev = nullptr;
 
-  HeapArea *freeArea = (HeapArea *)(heap_address + sizeof(HeapArea));
-  freeArea->size = (ALL_PHYSICAL_MEM_SIZE - (uint32_t)(char *)heap_address - 2 * sizeof(HeapArea)); // all memory
+  HeapArea *freeArea = (HeapArea *)(heapAddress + sizeof(HeapArea));
+  freeArea->size = (ALL_PHYSICAL_MEM_SIZE - (uint32_t)(char *)heapAddress - 2 * sizeof(HeapArea)); // all memory
   freeListHead->list.next = &freeArea->list;
   freeArea->list.next = nullptr;
   freeArea->list.prev = &freeListHead->list;
@@ -62,7 +67,9 @@ KernelStatus kheap_init() {
 
 - 首先获取 `heap` 堆的起始地址，在内存分配的文档中可以知道页表之后的剩余的物理内存就全部是堆的空间了，起始地址是 `__HEAP_BEGIN`。
 
-- 
+- 之后标记物理页面，因为堆的空间是页表之后到内核空间完毕的所有空间，所以需要标记的物理页面的大小是 `128 * MB - heapAddress`，标记使用的类型是 `USAGE_KERNEL_HEAP` ，标记大小为 `128 * MB - heapAddress`。
+
+- 后面的计算`heapAddress = KERNEL_PHYSICAL_START + heapPhysicalPage * PAGE_SIZE;`的结果也就是 `__HEAP_BEGIN`了。
 
 - 之后全局的 `freeListHead` 指向 `__HEAP_BEGIN`，`freeListHead`的类型是 `HeapArea *`，接着就初始化 `size` 字段和 `list` 字段。此时内存的布局如下：
 
