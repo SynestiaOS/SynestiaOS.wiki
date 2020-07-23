@@ -1,3 +1,5 @@
+中文版
+
 SynestiaOS 中的队列结构是在 `List` 链表结构基础上开发的，关于List的介绍可以跳转[这里]()。队列的定义位于`SynestiaOS/SourceCode/Kernel/include/kqueue.h` 和 `SynestiaOS/SourceCode/Kernel/include/kqueue.c` 。
 
 
