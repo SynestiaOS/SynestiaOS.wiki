@@ -1,3 +1,5 @@
+中文版
+
 本篇文档介绍 SynestiaOS 的页表分配、内存页表初始化等工作。
 
 内存部分的代码位于`SynestiaOS/SourceCode/Kernel/Arch/arm/vmm/include/page.h`、`SynestiaOS/SourceCode/Kernel/Arch/arm/vmm/include/vmm.h`、`SynestiaOS/SourceCode/Kernel/Arch/arm/vmm/src/page.c`、`SynestiaOS/SourceCode/Kernel/Arch/arm/vmm/src/vmm.c`中
