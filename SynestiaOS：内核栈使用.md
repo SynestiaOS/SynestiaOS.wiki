@@ -1,3 +1,5 @@
+中文版
+
 内核栈是内核线程创建时首先需要做的事情，在内存初始化页表后，剩余的所有物理空间都作为 `SynestiaOS` 的heap段，所以内核栈也都是在heap堆上分配出来的。本篇文档就介绍 `SynestiaOS ` 栈的使用。
 
 内核栈的代码位于 `SynestiaOS/SourceCode/Kernel/include/kstack.h` 和 `SynestiaOS/SourceCode/Kernel/src/kstack.c` 中。
