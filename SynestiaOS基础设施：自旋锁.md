@@ -4,6 +4,8 @@
 
 锁的使用是自愿的，不是强制性的，使用锁的原因完全是因为避免竞态条件，因为锁是采用原子操作实现的，而原子操作是不存在竞争的。需要注意的是，在编写代码的时候，能使用原子操作的时候，就尽量使用原子操作，不使用复杂的锁机制，因为原子操作带来的开销会小，对`cache-line` 的影响也会小。
 
+自旋锁的定义位于：`SynestiaOS/SourceCode/Kernel/include/spinlock.h` 和 `SynestiaOS/SourceCode/Kernel/src/spinlock.c` 中。
+
 
 
 ### 自旋锁的定义
@@ -81,3 +83,4 @@ void spinlock_release(SpinLock *spinLock) {
 
 - 释放锁的操作相对简单，就是把自旋锁的原子变量设置成0即可。
 - 最重要的是要执行下面的SEV指令，所谓的SEV指令，就是一个用来改变 `Event Register` 的指令，`WFE` 可以被任何 `PE(process element)` 上执行的 `SEV`指令唤醒。这就是spinlock实现的关键，如果别的CPU核在等待自旋锁，说明它已经执行了 `WFE` 指令，进入了standby模式，那么这个时候如果其它的PE执行了 `SEV` 指令，就会唤醒它，从而继续运行。
+- 需要注意使用了自旋锁以后，一定要记得释放锁，如果获得了锁以后不释放，其它的线程迟早会进入临界区，就会进入无限循环的状态，或者CPU进入无限 `standby` 模式，就会产生死锁。
